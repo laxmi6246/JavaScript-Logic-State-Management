@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZenTask | Premium To-Do List</title>
+  <meta name="description" content="A highly interactive, accessible, and responsive task manager featuring Local Storage state persistence, dark mode, keyboard navigation, real-time statistics, and modern transitions.">
+  <!-- Google Fonts: Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- App Initialization Loader -->
+  <div id="app-loader" class="app-loader" role="status" aria-label="Loading ZenTask">
+    <div class="spinner-container">
+      <div class="spinner"></div>
+      <p class="loader-text">Loading ZenTask...</p>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="app-logo" aria-hidden="true">
+          <i class="fa-solid fa-square-check"></i>
+        </div>
+        <div class="title-container">
+          <h1 id="app-title">ZenTask</h1>
+          <p id="current-date" class="header-date" aria-live="polite">Friday, July 17, 2026</p>
+        </div>
+      </div>
+      <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle theme mode" title="Toggle theme">
+        <i class="fa-solid fa-moon dark-icon"></i>
+        <i class="fa-solid fa-sun light-icon"></i>
+      </button>
+    </header>
+
+    <main class="app-main">
+      <!-- Dashboard Statistics Section -->
+      <section class="stats-card glass-panel" aria-labelledby="stats-title">
+        <h2 id="stats-title" class="sr-only">Task Statistics</h2>
+        <div class="stats-grid">
+          <div class="stat-item" id="stat-total-container" tabindex="0">
+            <span class="stat-label">Total Tasks</span>
+            <span id="stat-total" class="stat-val">0</span>
+          </div>
+          <div class="stat-item" id="stat-pending-container" tabindex="0">
+            <span class="stat-label">Pending</span>
+            <span id="stat-pending" class="stat-val pending-color">0</span>
+          </div>
+          <div class="stat-item" id="stat-completed-container" tabindex="0">
+            <span class="stat-label">Completed</span>
+            <span id="stat-completed" class="stat-val completed-color">0</span>
+          </div>
+          <div class="stat-item" id="stat-percentage-container" tabindex="0">
+            <span class="stat-label">Completion</span>
+            <span id="stat-percentage" class="stat-val">0%</span>
+          </div>
+        </div>
+        <div class="progress-bar-wrapper">
+          <div class="progress-bar" id="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Task completion progress"></div>
+        </div>
+      </section>
+
+      <!-- Input Form Section -->
+      <section class="input-section glass-panel" aria-labelledby="add-task-heading">
+        <h2 id="add-task-heading" class="sr-only">Create a New Task</h2>
+        <form id="add-task-form" class="task-form" novalidate>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-plus-circle input-icon" aria-hidden="true"></i>
+            <input 
+              type="text" 
+              id="task-input" 
+              placeholder="What needs to be done? (Ctrl+Enter saves, arrows to navigate list)" 
+              aria-label="New task description" 
+              maxlength="150" 
+              required
+              autocomplete="off"
+            />
+          </div>
+          <button type="submit" id="add-task-btn" class="primary-btn ripple" aria-label="Add Task">
+            <span>Add Task</span>
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </button>
+        </form>
+        <span id="input-error" class="error-msg" aria-live="polite"></span>
+      </section>
+
+      <!-- Controls & Search Panel -->
+      <section class="controls-section glass-panel" aria-labelledby="controls-heading">
+        <h2 id="controls-heading" class="sr-only">Filters and Sorting</h2>
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+          <input 
+            type="search" 
+            id="search-input" 
+            placeholder="Search tasks..." 
+            aria-label="Search tasks in list"
+            autocomplete="off"
+          />
+          <button id="search-clear-btn" class="search-clear-btn hide" aria-label="Clear search" type="button">
+            <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="filters-and-sort">
+          <div class="filter-group" id="filter-controls" role="tablist" aria-label="Filter tasks">
+            <button id="filter-all" class="filter-btn active" role="tab" aria-selected="true" aria-controls="task-list" data-filter="all">All</button>
+            <button id="filter-active" class="filter-btn" role="tab" aria-selected="false" aria-controls="task-list" data-filter="active">Active</button>
+            <button id="filter-completed" class="filter-btn" role="tab" aria-selected="false" aria-controls="task-list" data-filter="completed">Completed</button>
+          </div>
+          <div class="sort-wrapper">
+            <label for="sort-select" class="sr-only">Sort by</label>
+            <select id="sort-select" class="sort-select" aria-label="Sort tasks">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="alphabetical-az">Alphabetical A-Z</option>
+              <option value="alphabetical-za">Alphabetical Z-A</option>
+              <option value="completed-first">Completed First</option>
+              <option value="pending-first">Pending First</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tasks List & Empty State Container -->
+      <section class="tasks-section" aria-label="Task list container">
+        <div class="list-header">
+          <h3 class="section-title">Tasks</h3>
+          <button id="clear-completed-btn" class="danger-btn text-btn ripple hide" aria-label="Clear all completed tasks">
+            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+            <span>Clear Completed</span>
+          </button>
+        </div>
+
+        <ul id="task-list" class="task-list" tabindex="0" aria-label="Active tasks list. Use arrow keys to navigate tasks, delete key to delete selected task.">
+          <!-- Tasks dynamically generated here -->
+        </ul>
+
+        <!-- Empty State Container -->
+        <div id="empty-state" class="empty-state glass-panel hide">
+          <svg class="empty-illustration" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true" width="160" height="160">
+            <defs>
+              <linearGradient id="illustrationGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="var(--gradient-start)" stop-opacity="0.3"/>
+                <stop offset="100%" stop-color="var(--gradient-end)" stop-opacity="0.1"/>
+              </linearGradient>
+            </defs>
+            <circle cx="100" cy="100" r="80" fill="url(#illustrationGrad)" stroke="var(--primary-light)" stroke-width="1.5" stroke-dasharray="8 4" />
+            <path d="M75,90 L90,105 L125,70" stroke="var(--primary-color)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="100" stroke-dashoffset="100" class="draw-check" />
+            <circle cx="100" cy="100" r="12" fill="var(--primary-color)" opacity="0.15" class="bubble-1" />
+            <circle cx="140" cy="80" r="8" fill="var(--primary-light)" opacity="0.2" class="bubble-2" />
+            <circle cx="60" cy="120" r="6" fill="var(--gradient-start)" opacity="0.25" class="bubble-3" />
+          </svg>
+          <p class="empty-title">No tasks found</p>
+          <p class="empty-subtitle">Start by creating your first task above.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 ZenTask. Designed with focus and simplicity.</p>
+      <div class="keyboard-legend">
+        <span><kbd>Enter</kbd> Add</span>
+        <span><kbd>Esc</kbd> Cancel Edit</span>
+        <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> Save Edit</span>
+        <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+        <span><kbd>Space</kbd> Check/Uncheck</span>
+        <span><kbd>Del</kbd> Delete</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Interactive Confirmation Dialog Modal -->
+  <dialog id="confirm-modal" class="confirm-modal glass-panel">
+    <div class="modal-content">
+      <div class="modal-header">
+        <i class="fa-solid fa-circle-exclamation modal-icon" aria-hidden="true"></i>
+        <h3 id="modal-title">Confirm Action</h3>
+      </div>
+      <p id="modal-desc" class="modal-description">Are you sure you want to proceed?</p>
+      <div class="modal-actions">
+        <button id="modal-cancel-btn" class="secondary-btn ripple">Cancel</button>
+        <button id="modal-confirm-btn" class="danger-btn ripple">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="assertive" role="log"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
